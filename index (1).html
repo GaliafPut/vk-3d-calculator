@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Калькулятор 3D-пластика</title>
+<style>
+  :root{
+    --bg:#0B1130; --card:#151D46; --card2:#1B2454; --line:#2A3568;
+    --text:#EDF1FF; --muted:#9AA6D6;
+    --orange:#FF8A2A; --orange-soft:#FFB067; --cyan:#35C4E8;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"PT Sans", Arial, sans-serif;
+    background:radial-gradient(120% 90% at 50% 0%, #131C4E 0%, var(--bg) 55%);
+    color:var(--text); font-size:16px; line-height:1.45;
+    min-height:100%;
+  }
+  .wrap{max-width:640px; margin:0 auto; padding:20px 16px 32px}
+
+  header{display:flex; align-items:center; gap:14px; margin-bottom:20px}
+  .logo{flex:0 0 auto}
+  h1{font-size:24px; line-height:1.2}
+  .sub{color:var(--muted); font-size:14px; margin-top:2px}
+
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:18px 16px; margin-bottom:14px;
+  }
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  @media (max-width:460px){ .grid{grid-template-columns:1fr} }
+  .field label{display:block; font-size:13px; color:var(--muted); margin-bottom:5px}
+  .field input,.field select{
+    width:100%; padding:11px 12px; font:inherit; font-size:16px;
+    color:var(--text); background:var(--card2);
+    border:1px solid var(--line); border-radius:10px; outline:none;
+    transition:border-color .2s;
+  }
+  .field input:focus,.field select:focus{border-color:var(--cyan)}
+  .field input::placeholder{color:#5A659B}
+  input[type=number]{-moz-appearance:textfield}
+  input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
+
+  .row{display:flex; justify-content:space-between; align-items:baseline; padding:9px 0; border-bottom:1px dashed var(--line)}
+  .row:last-of-type{border-bottom:none}
+  .row .name{color:var(--muted)}
+  .row .val{font-size:17px; font-weight:bold}
+  .total{
+    margin-top:12px; padding:14px 16px; border-radius:12px;
+    background:linear-gradient(135deg, rgba(255,138,42,.16), rgba(53,196,232,.10));
+    border:1px solid rgba(255,138,42,.45);
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .total .name{color:var(--orange-soft); font-weight:bold}
+  .total .val{font-size:26px; font-weight:bold; color:var(--orange)}
+  .hint{color:var(--muted); font-size:13px; margin-top:10px}
+
+  svg{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <svg class="logo" width="54" height="54" viewBox="0 0 54 54" aria-hidden="true">
+      <rect x="3" y="3" width="48" height="48" rx="12" fill="#1B2454" stroke="#2A3568"/>
+      <rect x="12" y="12" width="30" height="22" rx="3" fill="none" stroke="#35C4E8" stroke-width="2"/>
+      <rect x="19" y="18" width="16" height="10" rx="2" fill="#0B1130" stroke="#35C4E8" stroke-width="1.5"/>
+      <line x1="26" y1="6" x2="26" y2="12" stroke="#FF8A2A" stroke-width="2"/>
+      <path d="M26 34 v4" stroke="#FF8A2A" stroke-width="2"/>
+      <path d="M22 41 h8 l-4 7 z" fill="#FF8A2A"/>
+      <circle cx="26" cy="37.5" r="2.4" fill="#FFB067"/>
+    </svg>
+    <div>
+      <h1>Калькулятор 3D-пластика</h1>
+      <div class="sub">Сколько стоит напечатать деталь</div>
+    </div>
+  </header>
+
+  <section class="card">
+    <div class="grid">
+      <div class="field">
+        <label for="mass">Масса детали, г</label>
+        <input id="mass" type="number" min="0" step="1" value="50" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label for="waste">Брак и поддержки, %</label>
+        <input id="waste" type="number" min="0" max="100" step="1" value="10" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label for="price">Цена катушки, ₽ за кг</label>
+        <input id="price" type="number" min="0" step="10" value="900" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label for="plastic">Пластик</label>
+        <select id="plastic">
+          <option value="1.24" selected>PLA (1,24 г/см³)</option>
+          <option value="1.27">PETG (1,27 г/см³)</option>
+          <option value="1.04">ABS (1,04 г/см³)</option>
+          <option value="1.21">TPU (1,21 г/см³)</option>
+          <option value="1.14">Нейлон (1,14 г/см³)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="hours">Время печати, ч</label>
+        <input id="hours" type="number" min="0" step="0.1" value="2" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label for="power">Мощность принтера, Вт</label>
+        <input id="power" type="number" min="0" step="10" value="150" inputmode="decimal">
+      </div>
+      <div class="field" style="grid-column:1 / -1">
+        <label for="tariff">Тариф на электричество, ₽ за кВт·ч</label>
+        <input id="tariff" type="number" min="0" step="0.5" value="6" inputmode="decimal">
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="row"><span class="name">Пластика с учётом брака</span><span class="val" id="grams">—</span></div>
+    <div class="row"><span class="name">Стоимость пластика</span><span class="val" id="costPlastic">—</span></div>
+    <div class="row"><span class="name">Электричество</span><span class="val" id="costPower">—</span></div>
+    <div class="total">
+      <span class="name">Итого за печать</span>
+      <span class="val" id="result">—</span>
+    </div>
+    <div class="hint">Плотности пластиков — справочные; цену и тариф подставьте свои. Катушка считается целиком, не по фактическому расходу.</div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  var ids = ['mass','waste','price','plastic','hours','power','tariff'];
+  function num(id){
+    var v = parseFloat(String(document.getElementById(id).value).replace(',', '.'));
+    return isFinite(v) && v > 0 ? v : 0;
+  }
+  function fmt(n, digits){
+    return n.toLocaleString('ru-RU', {minimumFractionDigits: digits, maximumFractionDigits: digits});
+  }
+  function calc(){
+    var mass = num('mass'), waste = num('waste'), price = num('price');
+    var hours = num('hours'), power = num('power'), tariff = num('tariff');
+    var density = parseFloat(document.getElementById('plastic').value) || 1.24;
+
+    var grams = mass * (1 + waste/100);
+    var costPlastic = grams/1000 * price;
+    var costPower = power/1000 * hours * tariff;
+    var total = costPlastic + costPower;
+
+    document.getElementById('grams').textContent = fmt(grams, 0) + ' г';
+    document.getElementById('costPlastic').textContent = fmt(costPlastic, 2) + ' ₽';
+    document.getElementById('costPower').textContent = fmt(costPower, 2) + ' ₽';
+    document.getElementById('result').textContent = fmt(total, 2) + ' ₽';
+  }
+  ids.forEach(function(id){
+    var el = document.getElementById(id);
+    el.addEventListener('input', calc);
+    el.addEventListener('change', calc);
+  });
+  calc();
+})();
+</script>
+
+<script>
+(function(){
+  function sendInit(){
+    try{
+      window.parent.postMessage(
+        JSON.stringify({ type: 'VKWebAppInit', data: { result: true } }), '*'
+      );
+    }catch(e){}
+  }
+  if (window.vkBridge && window.vkBridge.send){
+    try{ window.vkBridge.send('VKWebAppInit'); }catch(e){}
+  }
+  sendInit();
+})();
+</script>
+</body>
+</html>
