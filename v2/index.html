@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Калькулятор 3D-пластика</title>
+<script>
+// VKWebAppInit: отправляем сразу, по DOMContentLoaded, по load и с запасными интервалами
+(function () {
+  function sendInit() {
+    try { window.parent.postMessage(JSON.stringify({ type: 'VKWebAppInit', data: {} }), '*'); } catch (e) {}
+  }
+  sendInit();
+  document.addEventListener('DOMContentLoaded', sendInit);
+  window.addEventListener('load', sendInit);
+  [300, 700, 1500, 3000, 6000].forEach(function (ms) { setTimeout(sendInit, ms); });
+})();
+</script>
+<style>
+  :root{
+    --bg:#0B1130; --card:#151D46; --card2:#1B2454; --line:#2A3568;
+    --text:#EDF1FF; --muted:#9AA6D6;
+    --orange:#FF8A2A; --orange-soft:#FFB067; --cyan:#35C4E8;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"PT Sans", Arial, sans-serif;
+    background:radial-gradient(120% 90% at 50% 0%, #131C4E 0%, var(--bg) 55%);
+    color:var(--text); font-size:16px;
+    min-height:100%;
+  }
+  .wrap{max-width:640px; margin:0 auto; padding:20px 16px 32px}
+
+  header{display:flex; align-items:center; gap:14px; margin-bottom:20px}
+  .logo{flex:0 0 auto}
+  h1{font-size:24px; line-height:1.2}
+  .sub{color:var(--muted); font-size:14px; margin-top:2px}
+
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:16px}
+  .card h2{font-size:16px; margin-bottom:12px; color:var(--orange-soft)}
+
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  .field label{display:block; font-size:13px; color:var(--muted); margin-bottom:4px}
+  .field input, .field select{
+    width:100%; background:var(--card2); border:1px solid var(--line); color:var(--text);
+    border-radius:10px; padding:10px 12px; font:inherit; font-size:16px; outline:none;
+  }
+  .field input:focus, .field select:focus{border-color:var(--cyan)}
+  .field.full{grid-column:1 / -1}
+
+  .plastic{display:flex; align-items:center; justify-content:space-between; gap:10px}
+  .plastic .den{font-size:13px; color:var(--muted); white-space:nowrap}
+
+  .results{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px}
+  .row{display:flex; justify-content:space-between; align-items:baseline; padding:8px 0; border-bottom:1px dashed var(--line)}
+  .row:last-child{border-bottom:none}
+  .row .name{color:var(--muted); font-size:14px}
+  .row .val{font-size:16px}
+  .total{padding-top:12px; margin-top:8px; border-top:1px solid var(--line)}
+  .total .name{color:var(--text); font-size:15px; font-weight:bold}
+  .total .val{font-size:26px; font-weight:bold; color:var(--orange)}
+
+  .hint{color:var(--muted); font-size:13px; margin-top:12px; line-height:1.4}
+  @media (max-width:420px){ .grid{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg class="logo" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
+      <circle cx="22" cy="22" r="20" fill="#151D46" stroke="#2A3568"/>
+      <circle cx="22" cy="22" r="11" fill="none" stroke="#FF8A2A" stroke-width="4"/>
+      <circle cx="22" cy="22" r="4" fill="#35C4E8"/>
+    </svg>
+    <div>
+      <h1>Калькулятор 3D-пластика</h1>
+      <div class="sub">Сколько стоит напечатать деталь</div>
+    </div>
+  </header>
+
+  <div class="card">
+    <h2>Деталь и пластика</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="mass">Масса детали, г</label>
+        <input id="mass" type="number" min="0" step="0.1" value="50">
+      </div>
+      <div class="field">
+        <label for="waste">Брак и неудачные печати, %</label>
+        <input id="waste" type="number" min="0" max="100" step="1" value="10">
+      </div>
+      <div class="field">
+        <label for="supports">Поддержки и обрезки, %</label>
+        <input id="supports" type="number" min="0" max="100" step="1" value="0">
+      </div>
+      <div class="field plastic">
+        <div style="flex:1">
+          <label for="plastic">Пластик</label>
+          <select id="plastic">
+            <option value="1.24" selected>PLA</option>
+            <option value="1.27">PETG</option>
+            <option value="1.04">ABS</option>
+            <option value="1.21">TPU</option>
+            <option value="1.14">Нейлон</option>
+          </select>
+        </div>
+        <span class="den" id="dens"></span>
+      </div>
+      <div class="field">
+        <label for="coilPrice">Цена катушки, ₽</label>
+        <input id="coilPrice" type="number" min="0" step="10" value="900">
+      </div>
+      <div class="field">
+        <label for="coilMass">Вес катушки, кг</label>
+        <input id="coilMass" type="number" min="0.001" step="0.1" value="1">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Печать и электричество</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="hours">Время печати, ч</label>
+        <input id="hours" type="number" min="0" step="0.1" value="2">
+      </div>
+      <div class="field">
+        <label for="watts">Мощность принтера, Вт</label>
+        <input id="watts" type="number" min="0" step="10" value="150">
+      </div>
+      <div class="field">
+        <label for="tariff">Тариф на электричество, ₽/кВт·ч</label>
+        <input id="tariff" type="number" min="0" step="0.1" value="6">
+      </div>
+    </div>
+  </div>
+
+  <div class="results">
+    <div class="row"><span class="name">Пластика с браком и поддержками</span><span class="val" id="rMass">—</span></div>
+    <div class="row"><span class="name">Стоимость пластика</span><span class="val" id="rPlastic">—</span></div>
+    <div class="row"><span class="name">Электричество</span><span class="val" id="rPower">—</span></div>
+    <div class="row total"><span class="name">Итог за деталь</span><span class="val" id="rTotal">—</span></div>
+    <div class="hint">Плотность пластика показана для справки — масса уже задана в граммах. Цену за килограмм считаем как цену катушки, делённую на её вес.</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var ids = ['mass','waste','supports','plastic','coilPrice','coilMass','hours','watts','tariff'];
+  var el = {};
+  ids.forEach(function (id) { el[id] = document.getElementById(id); });
+
+  function num(input) {
+    return parseFloat(String(input.value).replace(',', '.')) || 0;
+  }
+  function fmt(v) {
+    return v.toFixed(2).replace('.', ',') + ' ₽';
+  }
+
+  function calc() {
+    var mass = num(el.mass);
+    var waste = num(el.waste) / 100;
+    var sup = num(el.supports) / 100;
+    var pricePerKg = num(el.coilPrice) / Math.max(num(el.coilMass), 0.001);
+    var hours = num(el.hours);
+    var kW = num(el.watts) / 1000;
+    var tariff = num(el.tariff);
+
+    var totalMass = mass * (1 + waste + sup);           // граммы
+    var plasticCost = totalMass / 1000 * pricePerKg;    // ₽
+    var powerCost = kW * hours * tariff;                // ₽
+    var total = plasticCost + powerCost;
+
+    document.getElementById('rMass').textContent = (Math.round(totalMass * 10) / 10).toString().replace('.', ',') + ' г';
+    document.getElementById('rPlastic').textContent = fmt(plasticCost);
+    document.getElementById('rPower').textContent = fmt(powerCost);
+    document.getElementById('rTotal').textContent = fmt(total);
+  }
+
+  function updDen() {
+    var d = parseFloat(el.plastic.value);
+    document.getElementById('dens').textContent = d.toFixed(2).replace('.', ',') + ' г/см³';
+  }
+
+  ids.forEach(function (id) {
+    el[id].addEventListener('input', function () { calc(); });
+    el[id].addEventListener('change', function () { calc(); });
+  });
+  el.plastic.addEventListener('change', function () { updDen(); calc(); });
+
+  updDen();
+  calc();
+})();
+</script>
+</body>
+</html>
