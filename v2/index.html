@@ -5,15 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Калькулятор 3D-пластика</title>
 <script>
-// VKWebAppInit: отправляем сразу, по DOMContentLoaded, по load и с запасными интервалами
+// Инициализация VK: платформа обрабатывает только первый VKWebAppInit,
+// поэтому шлём сигнал, когда окно ВК готово, и резервируем попытки позже
 (function () {
+  var sent = false;
   function sendInit() {
+    if (sent) return;
+    sent = true;
     try { window.parent.postMessage(JSON.stringify({ type: 'VKWebAppInit', data: {} }), '*'); } catch (e) {}
+    try { window.parent.postMessage({ type: 'VKWebAppInit', data: {} }, '*'); } catch (e) {}
   }
-  sendInit();
-  document.addEventListener('DOMContentLoaded', sendInit);
-  window.addEventListener('load', sendInit);
-  [300, 700, 1500, 3000, 6000].forEach(function (ms) { setTimeout(sendInit, ms); });
+  window.addEventListener('message', function (e) {
+    try {
+      var d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+      if (d && d.type === 'VKWebAppUpdateConfig') sendInit();
+    } catch (err) {}
+  });
+  [300, 700, 1500, 3000].forEach(function (ms) { setTimeout(sendInit, ms); });
 })();
 </script>
 <style>
