@@ -198,5 +198,33 @@
   calc();
 })();
 </script>
+<script>
+(function () {
+  var PLASTICS = {
+    'PLA':  { density: 1.24, price: 900 },
+    'ABS':  { density: 1.04, price: 1100 },
+    'PETG': { density: 1.27, price: 1200 }
+  };
+  var sel = (typeof el !== 'undefined' && el.plastic) ? el.plastic : document.querySelector('select');
+  var priceInput = (typeof el !== 'undefined' && el.price) ? el.price : null;
+  if (!priceInput) {
+    var inputs = document.querySelectorAll('input');
+    for (var i = 0; i < inputs.length; i++) {
+      var lbl = inputs[i].closest('div');
+      if (lbl && lbl.textContent.indexOf('Цена катушки') !== -1 && inputs[i].type !== 'hidden') { priceInput = inputs[i]; break; }
+    }
+  }
+  if (sel && priceInput) {
+    sel.addEventListener('change', function () {
+      var key = (sel.value || '').toUpperCase();
+      var p = PLASTICS[key];
+      if (!p) return;
+      priceInput.value = p.price;
+      if (typeof updDen === 'function') { updDen(); }
+      if (typeof calc === 'function') { calc(); }
+    });
+  }
+})();
+</script>
 </body>
 </html>
